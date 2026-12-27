@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JobFit：逐条对照岗位要求和简历 · BETTER CALL ME</title>
+<meta name="description" content="把岗位描述粘贴进来，它会逐条说明哪些要求符合、依据是简历里的哪句话、还差什么。记一下打分时的几个取舍，以及语义检索到底有多准。">
+<link rel="canonical" href="https://qinghuidaqzp.github.io/2026/12/27/jobfit/">
+<link rel="icon" href="/img/qzp.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Serif+SC:wght@400;600&display=swap">
+
+<link rel="stylesheet" href="/css/liquid-glass.css">
+<link rel="stylesheet" href="/css/glass-pages.css">
+<link rel="stylesheet" href="/css/qzp.css">
+
+<link rel="modulepreload" href="/vendor/liquid-glass/displacement-map.js">
+<link rel="modulepreload" href="/vendor/liquid-glass/tokens.js">
+<link rel="modulepreload" href="/vendor/liquid-glass/capabilities.js">
+<script type="module" src="/js/liquid-glass.js"></script>
+
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="BETTER CALL ME" type="application/atom+xml">
+</head>
+<body>
+
+<div id="web_bg" class="has-photo" data-no-flow aria-hidden="true"><div class="photo-bg"></div></div>
+
+<nav class="topbar" data-lg="nav" aria-label="主导航">
+  <a class="brand" href="/">QZP</a>
+  <div class="seg-track">
+    
+    <a class="seg" href="/">首页</a>
+    
+    <a class="seg is-current" href="/blog/" aria-current="page">博客</a>
+    
+    <a class="seg" href="/categories/%E5%B0%8F%E8%AF%B4/">小说</a>
+    
+    <a class="seg" href="/records/">唱片</a>
+    
+    <a class="seg" href="/posters/">电影</a>
+    
+    <a class="seg" href="/bookshelf/">书籍</a>
+    
+    <span class="seg-indicator" aria-hidden="true"></span>
+  </div>
+</nav>
+
+<main class="site-main">
+
+<article class="post panel" data-lg="reading">
+  <header class="post-head">
+    <div class="post-kicker">
+      <a class="pill" href="/categories/%E4%BD%9C%E5%93%81%E5%B1%95%E7%A4%BA/">作品展示</a>
+      <time datetime="2026-12-27T11:30:00.000Z">2026 · 12 · 27</time>
+    </div>
+    <h1 class="post-title">JobFit：逐条对照岗位要求和简历</h1>
+    <p class="post-dek">把岗位描述粘贴进来，它会逐条说明哪些要求符合、依据是简历里的哪句话、还差什么。记一下打分时的几个取舍，以及语义检索到底有多准。</p>
+    <p class="post-stats">约 967 字 · 读完约 2 分钟</p>
+  </header>
+
+  <div class="prose">
+    <p><img src="/img/posts/projects/jobfit.webp" alt="JobFit：左边粘贴岗位描述，右边逐条给出结论和依据"></p>
+<p>投简历之前，总要把岗位描述和自己的经历对一遍：哪些符合，哪些差一点，哪些根本不满足。JobFit 把这一步做成一个本地网页。粘贴岗位描述，它逐条给出结论，并附上简历里对应的那句话。另外带一个岗位库，用来跟踪投递进度。</p>
+<p>代码在 <a target="_blank" rel="noopener" href="https://github.com/qinghuidaqzp/jobfit">GitHub</a>。后端是 Python 和 FastAPI，数据存在 SQLite，界面是 React。图里的简历和岗位都是虚构的示例。</p>
+<span id="more"></span>
+<h2 id="怎么打分"><a href="#怎么打分" class="headerlink" title="怎么打分"></a>怎么打分</h2><ul>
+<li><strong>硬性条件不进分数。</strong> 学历、届别、城市、到岗时间单独判断。学历不够就是不能投，不应该显示成“匹配度 80”。</li>
+<li><strong>读懂常见写法。</strong> “Java/Go/Python 至少一门”会一门就算满足；“优先”算加分项，权重低一些；“2026 年 9 月至 2027 年 8 月毕业”识别为 2027 届。</li>
+<li><strong>技能之间有关系。</strong> 会 Spring Boot 就算会 Java，会 MySQL 对 PostgreSQL 算一半。</li>
+<li><strong>沟通能力这类要求不计分。</strong> 只看简历文字判断不了。</li>
+</ul>
+<h2 id="语义检索有多准"><a href="#语义检索有多准" class="headerlink" title="语义检索有多准"></a>语义检索有多准</h2><p>技能词表认不出换了说法的要求，所以又加了一层检索，把关键词检索（BM25）和向量检索混在一起。效果是测出来的：给一条岗位要求，从 26 条经历里找出对应的那条，看排第一的对不对。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>首位命中</th>
+<th>同词（10 条）</th>
+<th>换了说法（16 条）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BM25</td>
+<td>38.5%</td>
+<td>90%</td>
+<td>6.2%</td>
+</tr>
+<tr>
+<td>向量</td>
+<td>46.2%</td>
+<td>70%</td>
+<td>31.2%</td>
+</tr>
+<tr>
+<td>混合</td>
+<td>50.0%</td>
+<td>80%</td>
+<td>31.2%</td>
+</tr>
+</tbody></table>
+<p>混合最好，但也只有一半，换了说法的更差。所以语义相似只作辅助：没有技能词佐证时，最高只给“部分符合”。这份评测数据是人工编写的，规模很小，只能比较方法，不代表真实简历上的准确率。</p>
+<h2 id="三个问题"><a href="#三个问题" class="headerlink" title="三个问题"></a>三个问题</h2><p><strong>粘贴过来的描述挤成一行。</strong> 从网页复制的岗位描述常常丢掉换行，“任职要求”这样的标题夹在句子中间，识别不到。现在会先把标题和编号切开，再逐条解析。</p>
+<p><strong>写了 Dockerfile 却不算会 Docker。</strong> 原来按整个词匹配，太严了。</p>
+<p><strong>岗位一多，列表就慢。</strong> 有 1000 个带描述的岗位时，打开列表要约 1.4 秒，因为同一份简历被反复分词、反复评分。把这两步的结果缓存以后，再次打开约 15 毫秒。</p>
+<h2 id="隐私和局限"><a href="#隐私和局限" class="headerlink" title="隐私和局限"></a>隐私和局限</h2><p>网页只能在本机打开，资料和岗位也都存在本机。</p>
+<p>不接大模型也能完整使用。接上 Claude 可以多生成一份补强建议：点了按钮才会发送，发送前先去掉手机号、邮箱和证件号，不过规则匹配不能保证没有遗漏。返回的改写里如果出现原文没有的数字或技能，会被自动丢弃。这个功能目前只用模拟的返回测过，还没有接真实接口跑过。</p>
+
+  </div>
+
+  <footer class="post-foot">
+    
+    <div class="post-tags">
+      <a class="pill" href="/tags/%E5%BC%80%E6%BA%90/"># 开源</a><a class="pill" href="/tags/Python/"># Python</a>
+    </div>
+    
+    <nav class="post-nav" aria-label="上一篇和下一篇">
+      
+      <a class="post-nav-item" data-lg="card" href="/2026/12/27/issuescout/"><small>较新的</small><span>IssueScout：找出没人占着的 issue</span></a>
+      <a class="post-nav-item is-next" data-lg="card" href="/2026/10/31/%E6%96%AD%E7%BA%B1-019/"><small>较早的</small><span>断纱 · 第十九章　冬至</span></a>
+    </nav>
+  </footer>
+</article>
+
+<section class="comments panel" data-lg="card" aria-label="评论">
+  <h2 class="comments-title">评论</h2>
+  <script src="https://giscus.app/client.js"
+    data-repo="qinghuidaqzp/qinghuidaqzp.github.io"
+    data-repo-id="R_kgDOQY7TBa"
+    data-category="General"
+    data-category-id="DIC_kwDOQY7TbM4Czfhc"
+    data-mapping="pathname"
+    data-strict="0"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="bottom"
+    data-theme="transparent_dark"
+    data-lang="zh-CN"
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async></script>
+</section>
+
+
+
+</main>
+<footer class="site-foot">
+  <span>© 2026 QZP</span>
+  <a href="/archives/">归档</a>
+  <a href="/link/">友链</a>
+  <a href="/atom.xml">RSS</a>
+  <a href="https://github.com/qinghuidaqzp" target="_blank" rel="noopener">GitHub</a><a href="https://x.com/haiyou89" target="_blank" rel="noopener">X</a><a href="https://www.instagram.com/qzp117" target="_blank" rel="noopener">Instagram</a><a href="https://linux.do/u/caery" target="_blank" rel="noopener">LINUX DO</a>
+</footer>
+
+<script src="/js/glass-pages.js"></script>
+</body>
+</html>

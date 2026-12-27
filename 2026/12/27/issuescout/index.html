@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IssueScout：找出没人占着的 issue · BETTER CALL ME</title>
+<meta name="description" content="很多看着空着的 issue，其实已经有人在做，或者早就修好只是没关。IssueScout 把评论和关联的 PR 一起查完，每个结论附上依据。附三轮盲测的结果，包括一次过拟合。">
+<link rel="canonical" href="https://qinghuidaqzp.github.io/2026/12/27/issuescout/">
+<link rel="icon" href="/img/qzp.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Serif+SC:wght@400;600&display=swap">
+
+<link rel="stylesheet" href="/css/liquid-glass.css">
+<link rel="stylesheet" href="/css/glass-pages.css">
+<link rel="stylesheet" href="/css/qzp.css">
+
+<link rel="modulepreload" href="/vendor/liquid-glass/displacement-map.js">
+<link rel="modulepreload" href="/vendor/liquid-glass/tokens.js">
+<link rel="modulepreload" href="/vendor/liquid-glass/capabilities.js">
+<script type="module" src="/js/liquid-glass.js"></script>
+
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="BETTER CALL ME" type="application/atom+xml">
+</head>
+<body>
+
+<div id="web_bg" class="has-photo" data-no-flow aria-hidden="true"><div class="photo-bg"></div></div>
+
+<nav class="topbar" data-lg="nav" aria-label="主导航">
+  <a class="brand" href="/">QZP</a>
+  <div class="seg-track">
+    
+    <a class="seg" href="/">首页</a>
+    
+    <a class="seg is-current" href="/blog/" aria-current="page">博客</a>
+    
+    <a class="seg" href="/categories/%E5%B0%8F%E8%AF%B4/">小说</a>
+    
+    <a class="seg" href="/records/">唱片</a>
+    
+    <a class="seg" href="/posters/">电影</a>
+    
+    <a class="seg" href="/bookshelf/">书籍</a>
+    
+    <span class="seg-indicator" aria-hidden="true"></span>
+  </div>
+</nav>
+
+<main class="site-main">
+
+<article class="post panel" data-lg="reading">
+  <header class="post-head">
+    <div class="post-kicker">
+      <a class="pill" href="/categories/%E4%BD%9C%E5%93%81%E5%B1%95%E7%A4%BA/">作品展示</a>
+      <time datetime="2026-12-27T11:40:00.000Z">2026 · 12 · 27</time>
+    </div>
+    <h1 class="post-title">IssueScout：找出没人占着的 issue</h1>
+    <p class="post-dek">很多看着空着的 issue，其实已经有人在做，或者早就修好只是没关。IssueScout 把评论和关联的 PR 一起查完，每个结论附上依据。附三轮盲测的结果，包括一次过拟合。</p>
+    <p class="post-stats">约 1,029 字 · 读完约 2 分钟</p>
+  </header>
+
+  <div class="prose">
+    <p><img src="/img/posts/projects/issuescout.webp" alt="IssueScout：扫描一个仓库，issue 分成三档"></p>
+<p>想给开源项目提 PR，第一步是找一个能动手的 issue。麻烦在于，很多 issue 看着空着，其实已经有人提了 PR，或者早就修好只是没关。只看指派人和标签看不出来，要一条条翻评论。</p>
+<p>IssueScout 把这一步自动做掉：输入仓库名，它把 issue、评论和关联的 PR 都查一遍，分成“别认领”“先确认”“没发现阻碍”三档，每个结论附上依据和原链接。它对 GitHub 只读，不评论，也不建 issue。</p>
+<p>代码在 <a target="_blank" rel="noopener" href="https://github.com/qinghuidaqzp/issuescout">GitHub</a>，用 Python 的 asyncio 和 FastAPI 写成，抓到的内容缓存在 SQLite 里。</p>
+<span id="more"></span>
+<p><img src="/img/posts/projects/issuescout-taken.webp" alt="判为“别认领”的 issue，每条写明原因"></p>
+<h2 id="几个不容易想到的地方"><a href="#几个不容易想到的地方" class="headerlink" title="几个不容易想到的地方"></a>几个不容易想到的地方</h2><ul>
+<li><strong>“我来做”和“有人能做这个吗”不一样。</strong> 要先排除疑问句和引用别人的话，再看是认领、愿意帮忙还是放弃。</li>
+<li><strong>PR 没合并就关闭，不代表问题还在。</strong> 它常常是被另一个 PR 取代了，所以还要查取代它的那个有没有合并。</li>
+<li><strong>每个项目的规定不同。</strong> 有的要先指派，有的要有某个标签，有的不收外部 PR。看着像规定但没读懂的句子，就原样显示出来，不猜。</li>
+</ul>
+<h2 id="增量更新会漏掉新-PR"><a href="#增量更新会漏掉新-PR" class="headerlink" title="增量更新会漏掉新 PR"></a>增量更新会漏掉新 PR</h2><p>再次扫描时，只需要抓有变化的 issue。最直接的办法是按 issue 的更新时间来查，但这样会漏：PR 引用一个 issue 时，那个 issue 的更新时间并不会变。抽查的 208 条引用里，有 131 条发生在 issue 最后一次更新之后。只看更新时间，就会一直把已经有人做的显示成空着。</p>
+<p>解决办法是反过来查：再看最近更新的 PR，从标题和正文里解析出 issue 编号，把对应的 issue 重新抓一遍。</p>
+<p>抓取本身也改成了并发。dify 的 100 个 issue，首次从 28.7 秒降到 8.5 秒，没有变化时更新一次约 1 秒。</p>
+<h2 id="它有多准"><a href="#它有多准" class="headerlink" title="它有多准"></a>它有多准</h2><p>从 22 个仓库抽了 304 个 issue 逐个标注，80 个用来调规则，其余 224 个分三轮盲测。</p>
+<ul>
+<li><strong>排除很可靠。</strong> 判为“别认领”的 76 个，没有一个判错。</li>
+<li><strong>推荐不可靠。</strong> 判为“没发现阻碍”的 97 个里，真正适合动手的只有 31 个，约三成。其余多半是提问、环境问题和推广，要读原文才知道。</li>
+<li><strong>比只看指派人省事。</strong> 要读的从 206 个减到 97 个，35 个可认领的里漏掉 4 个。</li>
+</ul>
+<p>中间有一次过拟合。第一轮之后按错例改规则，在同一批数据上精确率从 34% 升到 71%；换成没见过的 6 个仓库，又回到 28%。新加的规则只是记住了见过的写法。所以最后的数字只算每一版规则第一次见到的数据，界面上也写“没发现阻碍”，不写“可以认领”。</p>
+<h2 id="局限"><a href="#局限" class="headerlink" title="局限"></a>局限</h2><p>规则和标注都是借助 AI 编程工具做的，没有第二个人复核，样本也不大。写在官网或 Wiki 里的贡献规定读不到。一个 issue 值不值得做，最后还是要自己读原文。</p>
+
+  </div>
+
+  <footer class="post-foot">
+    
+    <div class="post-tags">
+      <a class="pill" href="/tags/%E5%BC%80%E6%BA%90/"># 开源</a><a class="pill" href="/tags/Python/"># Python</a>
+    </div>
+    
+    <nav class="post-nav" aria-label="上一篇和下一篇">
+      
+      <a class="post-nav-item" data-lg="card" href="/2026/12/27/llm-replay/"><small>较新的</small><span>LLM Replay：把大模型的流式回复录下来重放</span></a>
+      <a class="post-nav-item is-next" data-lg="card" href="/2026/12/27/jobfit/"><small>较早的</small><span>JobFit：逐条对照岗位要求和简历</span></a>
+    </nav>
+  </footer>
+</article>
+
+<section class="comments panel" data-lg="card" aria-label="评论">
+  <h2 class="comments-title">评论</h2>
+  <script src="https://giscus.app/client.js"
+    data-repo="qinghuidaqzp/qinghuidaqzp.github.io"
+    data-repo-id="R_kgDOQY7TBa"
+    data-category="General"
+    data-category-id="DIC_kwDOQY7TbM4Czfhc"
+    data-mapping="pathname"
+    data-strict="0"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="bottom"
+    data-theme="transparent_dark"
+    data-lang="zh-CN"
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async></script>
+</section>
+
+
+
+</main>
+<footer class="site-foot">
+  <span>© 2026 QZP</span>
+  <a href="/archives/">归档</a>
+  <a href="/link/">友链</a>
+  <a href="/atom.xml">RSS</a>
+  <a href="https://github.com/qinghuidaqzp" target="_blank" rel="noopener">GitHub</a><a href="https://x.com/haiyou89" target="_blank" rel="noopener">X</a><a href="https://www.instagram.com/qzp117" target="_blank" rel="noopener">Instagram</a><a href="https://linux.do/u/caery" target="_blank" rel="noopener">LINUX DO</a>
+</footer>
+
+<script src="/js/glass-pages.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LLM Replay：把大模型的流式回复录下来重放 · BETTER CALL ME</title>
+<meta name="description" content="一个放在应用和大模型接口之间的本地代理：第一次请求时录下流式回复和每一块的到达时间，之后断网也能按原来的节奏重放，还能故意制造超时、断流和限流。">
+<link rel="canonical" href="https://qinghuidaqzp.github.io/2026/12/27/llm-replay/">
+<link rel="icon" href="/img/qzp.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Serif+SC:wght@400;600&display=swap">
+
+<link rel="stylesheet" href="/css/liquid-glass.css">
+<link rel="stylesheet" href="/css/glass-pages.css">
+<link rel="stylesheet" href="/css/qzp.css">
+
+<link rel="modulepreload" href="/vendor/liquid-glass/displacement-map.js">
+<link rel="modulepreload" href="/vendor/liquid-glass/tokens.js">
+<link rel="modulepreload" href="/vendor/liquid-glass/capabilities.js">
+<script type="module" src="/js/liquid-glass.js"></script>
+
+<meta name="generator" content="Hexo 8.1.1"><link rel="alternate" href="/atom.xml" title="BETTER CALL ME" type="application/atom+xml">
+</head>
+<body>
+
+<div id="web_bg" class="has-photo" data-no-flow aria-hidden="true"><div class="photo-bg"></div></div>
+
+<nav class="topbar" data-lg="nav" aria-label="主导航">
+  <a class="brand" href="/">QZP</a>
+  <div class="seg-track">
+    
+    <a class="seg" href="/">首页</a>
+    
+    <a class="seg is-current" href="/blog/" aria-current="page">博客</a>
+    
+    <a class="seg" href="/categories/%E5%B0%8F%E8%AF%B4/">小说</a>
+    
+    <a class="seg" href="/records/">唱片</a>
+    
+    <a class="seg" href="/posters/">电影</a>
+    
+    <a class="seg" href="/bookshelf/">书籍</a>
+    
+    <span class="seg-indicator" aria-hidden="true"></span>
+  </div>
+</nav>
+
+<main class="site-main">
+
+<article class="post panel" data-lg="reading">
+  <header class="post-head">
+    <div class="post-kicker">
+      <a class="pill" href="/categories/%E4%BD%9C%E5%93%81%E5%B1%95%E7%A4%BA/">作品展示</a>
+      <time datetime="2026-12-27T11:50:00.000Z">2026 · 12 · 27</time>
+    </div>
+    <h1 class="post-title">LLM Replay：把大模型的流式回复录下来重放</h1>
+    <p class="post-dek">一个放在应用和大模型接口之间的本地代理：第一次请求时录下流式回复和每一块的到达时间，之后断网也能按原来的节奏重放，还能故意制造超时、断流和限流。</p>
+    <p class="post-stats">约 994 字 · 读完约 2 分钟</p>
+  </header>
+
+  <div class="prose">
+    <p><img src="/img/posts/projects/llm-replay.webp" alt="LLM Replay：两份录像的流式时间线对比"></p>
+<p>调用大模型的应用很难测试：每次回复都不一样，要花钱，断网就跑不了；流式输出卡住或者中途断掉，更难复现。</p>
+<p>LLM Replay 是一个本地代理，放在应用和模型接口之间。第一次请求时，它把流式回复连同每一块的到达时间录下来，之后按原来的节奏重放。应用里只需要改接口地址。上图是两份录像的对比，每上一级台阶，就是又到了一块。</p>
+<p>代码在 <a target="_blank" rel="noopener" href="https://github.com/qinghuidaqzp/llm-replay">GitHub</a>，用 TypeScript 写，直接在 Node 上运行，没有运行时依赖。</p>
+<span id="more"></span>
+<h2 id="录的时候不能拖慢应用"><a href="#录的时候不能拖慢应用" class="headerlink" title="录的时候不能拖慢应用"></a>录的时候不能拖慢应用</h2><ul>
+<li><strong>到一块发一块。</strong> 不等整个回复结束。在本机测，1 KB 的请求经过代理，首字延迟的中位数增加 0.07 毫秒，p99 约 0.2 毫秒。</li>
+<li><strong>相同的请求只访问一次上游。</strong> 几个一样的请求同时到达时，共用同一份流，中途加入的先补齐前面的内容。</li>
+<li><strong>断了就是断了。</strong> 上游中途断开，应用看到的也是连接中断，而不是正常结束。这种录像只能查看，不会拿来重放。</li>
+<li><strong>密钥不写进录像。</strong> 请求头里的凭证不保存，正文里常见格式的密钥会遮掉。规则不能保证没有遗漏，第一次提交录像前还是要自己看一遍。</li>
+</ul>
+<h2 id="重放的时间怎么对齐"><a href="#重放的时间怎么对齐" class="headerlink" title="重放的时间怎么对齐"></a>重放的时间怎么对齐</h2><p>最直接的写法是发完一块，等一个间隔，再发下一块。每次等待都有一点误差，一块接一块就累加起来：一段 5.7 秒的流，结尾晚了 103 毫秒。</p>
+<p>改成每一块都对齐“开始时间加录像里的时间”，误差不再累加，结尾只晚 1.4 毫秒。单个间隔并没有变得更准，两种写法都在 0.5 毫秒左右，差别只在会不会越积越多。</p>
+<h2 id="匹配不上时，说清楚差在哪"><a href="#匹配不上时，说清楚差在哪" class="headerlink" title="匹配不上时，说清楚差在哪"></a>匹配不上时，说清楚差在哪</h2><p>请求和录像对不上时，只返回一个“没找到”很难排查。所以它会找出最接近的录像，指出是哪个字段不同：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">没有匹配的录像：POST /v1/chat/completions</span><br><span class="line">最接近的是 v1-chat-completions-16c6afc56376（相似度 94%），有 1 处不同：</span><br><span class="line">  body.messages.0.content  录像 你好[] → 请求 你好[啊]</span><br></pre></td></tr></table></figure>
+
+<h2 id="故意弄坏它"><a href="#故意弄坏它" class="headerlink" title="故意弄坏它"></a>故意弄坏它</h2><p>可以让首字晚到、中途断流、停顿几秒，或者直接返回 429 和 500，用来检查应用的重试和超时处理。故障按次数设置，比如“前两次限流，第三次正常”，不按概率，这样测试结果不会时好时坏。</p>
+<h2 id="同类工具和局限"><a href="#同类工具和局限" class="headerlink" title="同类工具和局限"></a>同类工具和局限</h2><p>录制和重放接口不是新想法，<a target="_blank" rel="noopener" href="https://github.com/CopilotKit/aimock">aimock</a>、<a target="_blank" rel="noopener" href="https://pypi.org/project/reel-vcr/">Reel</a> 和 <a target="_blank" rel="noopener" href="https://github.com/thinkgrid-labs/kopya">kopya</a> 都能做，README 里写了各自更适合什么。</p>
+<p>目前只在本地的模拟上游和 openai 的 Node SDK 上验证过，还没有接真实厂商的接口。并发录制测到 1000 条流，没有失败，代理的内存峰值是 333 MB，再往上没有测。</p>
+
+  </div>
+
+  <footer class="post-foot">
+    
+    <div class="post-tags">
+      <a class="pill" href="/tags/%E5%BC%80%E6%BA%90/"># 开源</a><a class="pill" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/"># 大模型</a>
+    </div>
+    
+    <nav class="post-nav" aria-label="上一篇和下一篇">
+      
+      <a class="post-nav-item is-next" data-lg="card" href="/2026/12/27/issuescout/"><small>较早的</small><span>IssueScout：找出没人占着的 issue</span></a>
+    </nav>
+  </footer>
+</article>
+
+<section class="comments panel" data-lg="card" aria-label="评论">
+  <h2 class="comments-title">评论</h2>
+  <script src="https://giscus.app/client.js"
+    data-repo="qinghuidaqzp/qinghuidaqzp.github.io"
+    data-repo-id="R_kgDOQY7TBa"
+    data-category="General"
+    data-category-id="DIC_kwDOQY7TbM4Czfhc"
+    data-mapping="pathname"
+    data-strict="0"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="bottom"
+    data-theme="transparent_dark"
+    data-lang="zh-CN"
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async></script>
+</section>
+
+
+
+</main>
+<footer class="site-foot">
+  <span>© 2026 QZP</span>
+  <a href="/archives/">归档</a>
+  <a href="/link/">友链</a>
+  <a href="/atom.xml">RSS</a>
+  <a href="https://github.com/qinghuidaqzp" target="_blank" rel="noopener">GitHub</a><a href="https://x.com/haiyou89" target="_blank" rel="noopener">X</a><a href="https://www.instagram.com/qzp117" target="_blank" rel="noopener">Instagram</a><a href="https://linux.do/u/caery" target="_blank" rel="noopener">LINUX DO</a>
+</footer>
+
+<script src="/js/glass-pages.js"></script>
+</body>
+</html>
